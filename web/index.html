@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FindIt lost and found</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0c);--ink:light-dark(#0a0a0c,#f3f5fb);--mute:light-dark(#5f5f66,#a3a3aa);--tag:light-dark(#c8102e,#ff4057);--deep:#8a0a1c;--tagink:#ffffff;--panel:light-dark(#f6f6f6,#151515);--line:light-dark(#e6e6e6,#282828);--red:light-dark(#6b6b70,#9a9aa0);--ok:light-dark(#c8102e,#ff4057);--ease:cubic-bezier(.2,.75,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;padding:0 18px;font-weight:600;transition:transform .2s var(--ease),background .2s,color .2s,box-shadow .2s}
+button:hover{transform:translateY(-2px)}button:active{transform:scale(.97)}
+button:disabled{opacity:.5;cursor:default;transform:none}
+button.go{background:var(--tag);border-color:var(--tag);color:#fff;box-shadow:0 6px 18px -8px var(--tag)}
+button.go:hover{box-shadow:0 12px 26px -10px var(--tag)}
+:focus-visible{outline:3px solid var(--tag);outline-offset:3px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+.anim{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.small{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;border:1.5px solid currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--bg);color:var(--ink);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);box-shadow:0 1px 0 var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:18px}
+.logo{font-weight:800;font-size:34px;letter-spacing:-.5px;display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.logo svg{flex:none}.logo .dot{transform-origin:17px 9px;animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(1);opacity:1}70%{transform:scale(2.4);opacity:0}100%{opacity:0}}
+nav{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+nav a{position:relative;color:var(--mute);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:12px;min-height:44px;display:inline-flex;align-items:center;transition:color .2s,background .3s var(--ease)}
+nav a:hover{color:var(--ink)}
+nav a::after{content:"";position:absolute;left:14px;right:14px;bottom:6px;height:2px;background:var(--tag);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+nav a:hover::after{transform:scaleX(1)}
+nav a[aria-current=page]{background:var(--tag);color:#fff}nav a[aria-current=page]::after{display:none}
+.role{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--mute)}
+.role b{color:var(--ink)}
+@media(max-width:720px){header{position:static}header .wrap{padding-block:12px}.logo{font-size:28px}.role{margin-left:auto}.role .who{display:none}nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav a{flex:none}}
+
+main{padding-block:28px 64px}
+.view{display:none}.view.on{display:block;animation:rise .5s var(--ease)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:20px}
+.head h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.bar input{flex:1 1 240px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 14px;background:var(--bg)}
+.chip{border:1.5px solid var(--line);font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar input{transition:border-color .2s,box-shadow .2s}.bar input:focus{border-color:var(--tag);box-shadow:0 0 0 4px color-mix(in srgb,var(--tag) 18%,transparent);outline:0}
+.tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px}
+.tagc{transition:transform .35s var(--ease),filter .35s;position:relative;background:linear-gradient(160deg,#dc1d38,#a50c22);color:var(--tagink);border-radius:6px 18px 18px 6px;padding:20px 20px 18px 42px;clip-path:polygon(22px 0,100% 0,100% 100%,22px 100%,0 calc(100% - 22px),0 22px)}
+.tagc::before{content:"";position:absolute;left:14px;top:calc(50% - 7px);width:14px;height:14px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px #0a0a0c}
+.tagc::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);transform:translateX(-100%);transition:transform .8s var(--ease);pointer-events:none}
+.tagc:hover{transform:translateY(-6px) rotate(-.6deg);filter:drop-shadow(0 16px 20px rgba(200,16,46,.3))}.tagc:hover::after{transform:translateX(100%)}
+.tagc:nth-child(even){background:#fff;color:#1a1a1a;box-shadow:inset 0 0 0 2px #c8102e}
+.tagc:nth-child(even) .pill{background:#c8102e;color:#fff;border-color:#c8102e}
+.tagc:nth-child(even) h3{color:#c8102e}
+.tagc h3{font-size:20px;margin:6px 0 6px}
+.tagc p{margin:0 0 10px;font-size:15px}
+.tagc dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:14px}
+.tagc dt{font-weight:600}.tagc dd{margin:0}
+.tagc .pill{background:#fff;color:#c8102e;border-color:#fff}
+.lock{font-size:13px;opacity:.75}
+.empty{padding:40px;text-align:center;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute)}
+.empty button{margin-top:12px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:24px;background:linear-gradient(135deg,#d4142f,#8a0a1c);color:#fff;border-radius:24px;padding:clamp(22px,4vw,44px);margin-bottom:28px;overflow:hidden;position:relative}
+.hero::before{content:"";position:absolute;inset:auto -10% -60% 30%;height:120%;background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent);pointer-events:none}
+.hero h1{font-size:clamp(34px,5vw,52px);font-weight:800;position:relative}
+.hero p{color:#ffe1e5;margin:12px 0 20px;max-width:44ch;position:relative}
+.hero .small{color:#ffc4cc}
+.hero .go{background:#fff;color:#c8102e;border-color:#fff;box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}
+.hero .acts{display:flex;gap:10px;flex-wrap:wrap;position:relative}
+.hero .acts button:not(.go){color:#fff;border-color:rgba(255,255,255,.7)}
+.map{width:100%;height:auto;position:relative}
+.map .ring{transform-box:fill-box;transform-origin:center;animation:ring 2.6s ease-out infinite}
+.map .ring.b{animation-delay:1.3s}
+@keyframes ring{from{transform:scale(.4);opacity:.9}to{transform:scale(3.2);opacity:0}}
+.map .link{stroke-dasharray:6 8;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.map .pin{animation:drop .8s var(--ease) both}.map .pin.f{animation-delay:.35s}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+.form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+@media(max-width:800px){.form{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:16px;padding:22px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fields .w{grid-column:1/-1}
+@media(max-width:520px){.fields{grid-template-columns:minmax(0,1fr)}}
+label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
+label.f input,label.f select,label.f textarea{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-weight:400}
+label.f textarea{min-height:96px;resize:vertical}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;margin-bottom:18px}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.preview{position:sticky;top:96px;align-self:start}
+.preview h2{font-size:22px;margin-bottom:12px}
+fieldset{border:0;padding:0;margin:0}
+
+.mgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:800px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.lostlist{display:grid;gap:8px}
+.lostlist button{text-align:left;padding:12px 14px;border:1.5px solid var(--line);display:grid;gap:2px;font-weight:500;transition:border-color .2s,background .2s,transform .2s var(--ease)}
+.lostlist button[aria-pressed=true]{border-color:var(--tag);background:var(--panel);box-shadow:inset 4px 0 0 var(--tag)}
+.lostlist b{font-weight:600}
+.cand{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;border-bottom:1.5px solid var(--line);padding:18px 0}
+.score{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;background:conic-gradient(var(--tag) calc(var(--s) * 1%),var(--line) 0);color:var(--ink);position:relative}
+.score::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--bg)}.score b{position:relative}
+.cand.top .score::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--tag);animation:halo 2s ease-out infinite}
+@keyframes halo{from{transform:scale(.9);opacity:1}to{transform:scale(1.25);opacity:0}}
+.cand h3{font-size:18px}
+.parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+@media(max-width:560px){.parts{grid-template-columns:repeat(2,minmax(0,1fr))}.cand{grid-template-columns:56px minmax(0,1fr)}.cand .act{grid-column:1/-1}.score{width:56px;height:56px;font-size:18px}}
+.part span{display:block;font-size:13px;color:var(--mute)}
+.track{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:3px}
+.track i{display:block;height:100%;background:var(--tag);transform-origin:left;animation:grow 1s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms + 150ms)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0;background:linear-gradient(120deg,#e0213b 0%,#8a0a1c 100%);color:#fff;border-radius:16px;margin-bottom:28px;overflow:hidden}
+.kpi{padding:22px 24px;border-right:1px solid rgba(255,255,255,.14)}.kpi span{color:#ffd4da}
+.kpi b{display:block;font-size:clamp(30px,4vw,44px);font-weight:800;line-height:1.05}
+.kpi span{font-size:14px;font-weight:500}
+.adm{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.adm{grid-template-columns:minmax(0,1fr)}}
+.adm h2{font-size:22px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1.5px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td .acts{display:flex;gap:6px;flex-wrap:wrap}
+td .acts button{min-height:40px;padding:0 12px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--red);text-decoration:line-through}
+.rows{display:grid;gap:8px;margin-bottom:26px}
+.row{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:14px}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.row .track{height:14px;border-radius:3px}
+.row .track i{background:var(--ink)}
+.row:first-child .track i{background:var(--tag)}
+.months{display:flex;align-items:end;gap:6px;height:140px;border-bottom:1.5px solid var(--line)}
+.months>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;font-size:12px;color:var(--mute)}
+.months i{display:block;flex:1;background:var(--ink);border-radius:4px 4px 0 0;transform-origin:bottom;animation:growY .9s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms + 200ms)}
+.months i.r{background:var(--tag)}
+.log{font-size:14px;background:var(--panel);border-radius:12px;padding:14px;margin-top:14px;border-left:4px solid var(--tag)}
+.log p{margin:2px 0}.log p+p{animation:rise .4s var(--ease) both}.log p:nth-child(3){animation-delay:.15s}.log p:nth-child(4){animation-delay:.3s}.log p:nth-child(5){animation-delay:.45s}
+tbody tr{transition:background .2s}tbody tr:hover{background:var(--panel)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+
+dialog{border:0;border-radius:18px;padding:0;max-width:min(520px,calc(100vw - 32px));width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(20,4,8,.55);backdrop-filter:blur(3px)}
+dialog[open]{animation:pop .35s var(--ease)}@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}}
+dialog form{padding:24px;display:grid;gap:14px}
+dialog h2{font-size:26px}
+.btns{display:flex;gap:8px;justify-content:end;flex-wrap:wrap}
+.demo{display:flex;gap:6px;flex-wrap:wrap}.demo button{min-height:36px;padding:0 12px;font-size:14px;border-color:var(--line);font-weight:500}
+.err{color:var(--tag);font-weight:600;margin:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#c8102e;color:#fff;box-shadow:0 14px 30px -10px rgba(200,16,46,.6);animation:rise .35s var(--ease);padding:12px 18px;border-radius:12px;font-weight:600;max-width:calc(100vw - 32px);display:none;z-index:9}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#browse"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M8 3h18a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#c8102e"/><circle class="dot" cx="17" cy="9" r="3" fill="#fff"/><circle cx="17" cy="9" r="3" fill="#fff"/><path d="M11 17h12M11 22h8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>FindIt</a>
+    <nav id="nav">
+      <a href="#browse">Found items</a>
+      <a href="#report">Report</a>
+      <a href="#matches">My matches</a>
+      <a href="#admin" id="navAdmin" hidden>Admin desk</a>
+    </nav>
+    <div class="role" id="who"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="view" id="v-browse">
+  <div class="hero">
+    <div>
+      <h1>Found on campus</h1>
+      <p>Every report is matched by description, category, place and time, so lost and found finally meet.</p>
+      <div class="acts"><button class="go" data-goto="report">Report an item</button><button data-goto="matches">See my matches</button></div>
+      <p class="small" id="browseCount" style="margin-top:16px"></p>
+    </div>
+    <svg class="map" viewBox="0 0 460 360" role="img" aria-label="Campus map: Main Gate at front left, Admin Building at front right, Security Office ahead, then CBM and the IT Building, CCSIS and SSK on the left, EMEC on the right and Creek High School at the back. A wallet lost at CBM is matched to a purse found by CCSIS.">
+      <defs><pattern id="g" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/></pattern></defs>
+      <rect width="460" height="360" rx="18" fill="url(#g)"/>
+      <g fill="none" stroke="rgba(255,255,255,.22)" stroke-linecap="round">
+        <path d="M14 216H446" stroke-width="14"/><path d="M66 300V216M394 290V216" stroke-width="10"/>
+        <path d="M131 216V66M329 216V66M131 66H329" stroke-width="8"/><path d="M230 216V250" stroke-width="8"/>
+      </g>
+      <g fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.42)">
+        <rect x="120" y="16" width="220" height="42" rx="8"/>
+        <rect x="20" y="78" width="92" height="50" rx="8"/><rect x="20" y="144" width="92" height="50" rx="8"/>
+        <rect x="150" y="78" width="160" height="46" rx="8"/><rect x="150" y="140" width="160" height="54" rx="8"/>
+        <rect x="348" y="78" width="92" height="116" rx="8"/>
+        <rect x="175" y="250" width="110" height="40" rx="8"/>
+        <rect x="348" y="290" width="92" height="54" rx="8"/>
+      </g>
+      <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M24 322H54M78 322H108"/><path d="M24 312V332M108 312V332"/></g>
+      <g fill="#fff" font-size="12" font-weight="600" text-anchor="middle">
+        <text x="230" y="41">Creek High School</text>
+        <text x="66" y="107">SSK</text><text x="66" y="173">CCSIS</text>
+        <text x="230" y="105">IT Building</text>
+        <text x="230" y="163">College of</text><text x="230" y="179">Business Mgmt</text>
+        <text x="394" y="140">EMEC</text>
+        <text x="230" y="274">Security Office</text>
+        <text x="66" y="352">Main Gate</text>
+        <text x="394" y="314">Admin</text><text x="394" y="330">Building</text>
+      </g>
+      <path class="link" d="M131 214 Q180 186 230 214" fill="none" stroke="#fff" stroke-width="2.5"/>
+      <g class="pin f"><circle class="ring" cx="131" cy="216" r="10" fill="none" stroke="#fff" stroke-width="2"/><circle class="ring b" cx="131" cy="216" r="10" fill="none" stroke="#fff" stroke-width="2"/>
+        <path d="M131 217c-9-10-13-16-13-22a13 13 0 0 1 26 0c0 6-4 12-13 22z" fill="#fff"/><circle cx="131" cy="195" r="4.5" fill="#c8102e"/>
+        <rect x="87" y="226" width="88" height="22" rx="11" fill="#fff"/><text x="131" y="241" text-anchor="middle" font-size="12" font-weight="600" fill="#c8102e">Found purse</text></g>
+      <g class="pin"><circle class="ring" cx="230" cy="216" r="10" fill="none" stroke="#fff" stroke-width="2"/><circle class="ring b" cx="230" cy="216" r="10" fill="none" stroke="#fff" stroke-width="2"/>
+        <path d="M230 217c-9-10-13-16-13-22a13 13 0 0 1 26 0c0 6-4 12-13 22z" fill="#fff"/><circle cx="230" cy="195" r="4.5" fill="#c8102e"/>
+        <rect x="290" y="226" width="88" height="22" rx="11" fill="#fff"/><path d="M290 237H244" stroke="#fff" stroke-width="1.5"/><text x="334" y="241" text-anchor="middle" font-size="12" font-weight="600" fill="#c8102e">Lost wallet</text></g>
+      <text x="446" y="352" text-anchor="end" fill="rgba(255,255,255,.7)" font-size="11">Layout approximate</text>
+    </svg>
+  </div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search descriptions, e.g. black wallet" aria-label="Search found items">
+  </div>
+  <div class="bar" id="cats" role="group" aria-label="Filter by category"></div>
+  <div class="tags" id="tags"></div>
+  <p class="small">Public view: verification details, IMEI and ID numbers are hidden by the <code>publicFoundItems</code> view.</p>
+</section>
+
+<section class="view" id="v-report">
+  <div class="head"><h1>Report an item</h1></div>
+  <div id="reportBody">
+    <div class="seg" role="group" aria-label="Report type">
+      <button id="tLost" aria-pressed="true">I lost something</button>
+      <button id="tFound" aria-pressed="false">I found something</button>
+    </div>
+    <div class="form">
+      <form class="card" id="rform">
+        <div class="fields">
+          <label class="f" for="fCat">Category<select id="fCat" required></select></label>
+          <label class="f" for="fDate"><span id="dateLbl">Date lost</span><input id="fDate" type="datetime-local" required></label>
+          <label class="f w" for="fTitle">Title<input id="fTitle" required minlength="3" maxlength="120" placeholder="Black leather wallet"></label>
+          <label class="f w" for="fDesc">Description<textarea id="fDesc" required minlength="5" placeholder="Colour, brand, contents, any marks"></textarea></label>
+          <fieldset class="w fields" id="attrs"></fieldset>
+          <label class="f w" for="fLoc"><span id="locLbl">Last seen at</span><select id="fLoc" required></select></label>
+          <label class="f w" for="fHint" id="hintWrap" hidden>Verification detail (only desk staff see this)<input id="fHint" placeholder="Something only the owner would know"></label>
+          <label class="f w" for="fStored" id="storedWrap" hidden>Where the item is kept now<input id="fStored" placeholder="IoBM Lost & Found Desk"></label>
+        </div>
+        <p><button class="go" type="submit" id="rSubmit">Submit lost report</button></p>
+      </form>
+      <aside class="preview">
+        <h2>How it will be stored</h2>
+        <pre class="card small" id="json" style="margin:0;white-space:pre-wrap"></pre>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-matches">
+  <div class="head"><div><h1>Possible matches</h1><p class="small">Score = 40% text, 25% category, 20% distance (0 at 2 km), 15% date (0 at 14 days)</p></div><button id="rerun" hidden>Search again</button></div>
+  <div class="mgrid" id="mgrid">
+    <div><h2 style="font-size:16px;margin-bottom:10px">Your open reports</h2><div class="lostlist" id="lostlist"></div></div>
+    <div id="cands"></div>
+  </div>
+</section>
+
+<section class="view" id="v-admin">
+  <div class="head"><div><h1>Admin desk</h1><p class="small" id="admSub"></p></div></div>
+  <div id="admBody">
+    <div class="kpis" id="kpis"></div>
+    <div class="adm">
+      <div>
+        <h2>Claims waiting for approval</h2>
+        <table class="stack" id="claims"><thead><tr><th>Item</th><th>Claimant</th><th>Answer vs hint</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        <div class="log" id="log"></div>
+        <h2 style="margin-top:28px">Unclaimed 60+ days</h2>
+        <div id="stale"></div>
+      </div>
+      <div>
+        <h2>Most-lost categories</h2><div class="rows" id="cats2"></div>
+        <h2>Loss hotspots</h2><div class="rows" id="hots"></div>
+        <h2>Monthly trend</h2><div class="months" id="months"></div>
+        <p class="small"><span class="pill" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">lost</span> <span class="pill" style="background:var(--tag);color:#fff;border-color:var(--tag)">recovered</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="cform">
+    <h2>Claim this item</h2>
+    <p id="cItem" style="margin:0"></p>
+    <label class="f" for="cAns">Describe a detail only the owner would know<textarea id="cAns" required placeholder="e.g. what is inside, a sticker, a scratch"></textarea></label>
+    <p class="small" style="margin:0">The desk admin compares your answer with the hidden detail before handing it over.</p>
+    <p class="err" id="cErr" hidden></p>
+    <div class="btns"><button type="button" id="cCancel">Cancel</button><button class="go" type="submit">Send claim</button></div>
+  </form>
+</dialog>
+
+<dialog id="auth">
+  <form method="dialog" id="aform">
+    <h2 id="aTitle">Log in</h2>
+    <label class="f" for="aName" id="aNameWrap" hidden>Name<input id="aName" autocomplete="name"></label>
+    <label class="f" for="aEmail">Email<input id="aEmail" type="email" required autocomplete="email"></label>
+    <label class="f" for="aPass">Password<input id="aPass" type="password" required minlength="8" autocomplete="current-password"></label>
+    <div id="aDemo"><p class="small" style="margin:0 0 6px">Demo accounts (password123)</p><div class="demo">
+      <button type="button" data-demo="ilsa@findit.test">Reporter</button><button type="button" data-demo="staff@findit.test">Desk staff</button><button type="button" data-demo="admin@findit.test">Admin</button></div></div>
+    <p class="err" id="aErr" hidden></p>
+    <div class="btns"><button type="button" id="aSwitch">Create an account</button><button type="button" id="aCancel">Cancel</button><button class="go" type="submit" id="aSubmit">Log in</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- Session (JWT from the Express API) ----
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  del: k => { try { localStorage.removeItem(k); } catch {} }
+};
+let user = (() => { try { return JSON.parse(store.get('findit.user')); } catch { return null; } })();
+const isStaff = () => user && ['staff', 'admin'].includes(user.role);
+const isAdmin = () => user && user.role === 'admin';
+
+async function api(path, {method = 'GET', body} = {}){
+  const headers = {'content-type': 'application/json'};
+  const token = store.get('findit.token');
+  if (token) headers.authorization = `Bearer ${token}`;
+  const res = await fetch(`/api${path}`, {method, headers, body: body ? JSON.stringify(body) : undefined});
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) { signOut(); }
+  if (!res.ok) {
+    let msg = data.error || `Request failed (${res.status})`;
+    const bad = data.details?.schemaRulesNotSatisfied?.[0]?.propertiesNotSatisfied?.[0]?.propertyName;
+    if (bad) msg = `Check the ${bad} field (${msg}).`;
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// ---- Category attributes (match db/schema) ----
+const ATTRS = {
+  wallet:['color','material'], phone:['brand','model','color','imei'], id_card:['issuer','idNumber'],
+  keys:['color','brand'], bag:['color','brand','size','material'], laptop:['brand','model','color'],
+  bottle:['color','brand','material'], book:['color'], other:['color','brand']
+};
+const HIDDEN = {phone:['imei'], id_card:['idNumber']};
+let CATS = Object.keys(ATTRS);
+let locs = [];
+
+const label = k => ({id_card:'ID card',imei:'IMEI',idNumber:'ID number'})[k] || k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+const when = s => new Date(s).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const kept = s => !s ? 'kept at the Lost & Found desk' : /^with /i.test(s) ? 'still with the finder' : `kept at ${s}`;
+const day = s => new Date(s).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+let cat = 'all', type = 'lost', sel = null, decided = [];
+
+function toast(t){ const el = $('#toast'); el.textContent = t; el.style.display = 'none'; void el.offsetWidth; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3600); }
+const needLogin = (what, roles) => `<div class="empty">${roles && user ? `This page needs the ${roles} role. You are signed in as ${esc(user.role)}.` : `Log in to ${what}.`}<br><button class="go" data-login>Log in</button></div>`;
+
+// ---- Header / auth ----
+function renderWho(){
+  $('#navAdmin').hidden = !isStaff();
+  $('#who').innerHTML = user
+    ? `<span class="who">Signed in as <b>${esc(user.name)}</b> · ${esc(user.role)}</span><button data-logout>Log out</button>`
+    : `<button class="go" data-login>Log in</button>`;
+}
+function signIn(data){ store.set('findit.token', data.token); store.set('findit.user', JSON.stringify(data.user)); user = data.user; renderWho(); route(); }
+function signOut(){ store.del('findit.token'); store.del('findit.user'); user = null; decided = []; renderWho(); route(); }
+let registering = false;
+function authMode(reg){
+  registering = reg;
+  $('#aTitle').textContent = reg ? 'Create an account' : 'Log in';
+  $('#aNameWrap').hidden = !reg; $('#aName').required = reg; $('#aDemo').hidden = reg;
+  $('#aSwitch').textContent = reg ? 'I have an account' : 'Create an account';
+  $('#aSubmit').textContent = reg ? 'Register' : 'Log in';
+  $('#aPass').autocomplete = reg ? 'new-password' : 'current-password';
+  $('#aErr').hidden = true;
+}
+function openAuth(){ authMode(false); $('#aform').reset(); $('#auth').showModal(); }
+
+// ---- Browse ----
+let browseSeq = 0;
+async function browse(){
+  $('#cats').innerHTML = ['all', ...CATS].map(c => `<button class="chip" data-cat="${c}" aria-pressed="${c === cat}">${c === 'all' ? 'All' : label(c)}</button>`).join('');
+  const seq = ++browseSeq, q = $('#q').value.trim();
+  try {
+    let list = q ? await api(`/found/search?q=${encodeURIComponent(q)}&limit=48`) : await api(`/found?limit=48${cat === 'all' ? '' : '&category=' + cat}`);
+    if (q && cat !== 'all') list = list.filter(f => f.category === cat);
+    if (seq !== browseSeq) return;
+    api('/found/stats').then(s => { $('#browseCount').textContent = `${s.waiting.toLocaleString()} items waiting for their owners`; }).catch(() => {});
+    $('#tags').innerHTML = list.length ? list.map((f, i) => `<article class="tagc anim" style="--i:${Math.min(i, 12)}">
+      <span class="pill">${esc(label(f.category))}</span>
+      <h3>${esc(f.title)}</h3><p>${esc(f.description)}</p>
+      <dl><dt>Found</dt><dd>${esc(f.locationName)}, ${esc(when(f.foundDate))}</dd><dt>Kept at</dt><dd>${esc(f.storedAt || 'Lost & Found desk')}</dd>
+      ${Object.entries(f.attributes || {}).filter(([, v]) => !Array.isArray(v)).map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${esc(v)}</dd>`).join('')}
+      ${(HIDDEN[f.category] || []).map(k => `<dt>${esc(label(k))}</dt><dd><span class="lock">hidden</span></dd>`).join('')}</dl>
+    </article>`).join('') : '<div class="empty">Nothing matches that search yet.</div>';
+  } catch (e) { $('#tags').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+// ---- Report ----
+function attrFields(){
+  const c = $('#fCat').value;
+  $('#attrs').innerHTML = (ATTRS[c] || []).map(a => a === 'size'
+    ? `<label class="f" for="a-size">Size<select id="a-size" data-a="size"><option value=""></option><option>small</option><option>medium</option><option>large</option></select></label>`
+    : `<label class="f" for="a-${a}">${label(a)}${(HIDDEN[c] || []).includes(a) ? ' (hidden from public)' : ''}<input id="a-${a}" data-a="${a}"></label>`).join('');
+  preview();
+}
+function draft(){
+  const attributes = {};
+  document.querySelectorAll('#attrs [data-a]').forEach(i => { if (i.value.trim()) attributes[i.dataset.a] = i.value.trim(); });
+  const L = locs.find(l => l._id === $('#fLoc').value);
+  const date = $('#fDate').value ? new Date($('#fDate').value).toISOString() : null;
+  const base = {category: $('#fCat').value, title: $('#fTitle').value.trim(), description: $('#fDesc').value.trim(), attributes};
+  const point = L ? L.coordinates : null, place = L ? L.name : '';
+  return type === 'lost'
+    ? {reporterId: user ? user._id : '(you)', ...base, lastSeenLocation: point, locationName: place, lostDate: date, status: 'open', statusHistory: [{status: 'open', at: 'now'}]}
+    : {finderId: user ? user._id : '(you)', ...base, foundLocation: point, locationName: place, foundDate: date, storedAt: $('#fStored').value.trim() || (isStaff() ? 'IoBM Lost & Found Desk' : 'With the finder'), verificationHint: $('#fHint').value.trim() || undefined, status: 'unclaimed', statusHistory: [{status: 'unclaimed', at: 'now'}]};
+}
+function preview(){ $('#json').textContent = JSON.stringify(draft(), null, 2); }
+function setType(t){
+  type = t; $('#tLost').setAttribute('aria-pressed', t === 'lost'); $('#tFound').setAttribute('aria-pressed', t === 'found');
+  $('#dateLbl').textContent = t === 'lost' ? 'Date lost' : 'Date found';
+  $('#locLbl').textContent = t === 'lost' ? 'Last seen at' : 'Found at';
+  $('#hintWrap').hidden = t === 'lost'; $('#storedWrap').hidden = t === 'lost';
+  $('#rSubmit').textContent = t === 'lost' ? 'Submit lost report' : 'Submit found item';
+  preview();
+}
+const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+function report(){
+  $('#reportGate')?.remove();
+  $('#reportBody').hidden = !user;
+  if (!user) { $('#v-report .head').insertAdjacentHTML('afterend', `<div id="reportGate">${needLogin('report a lost or found item')}</div>`); return; }
+  $('#fDate').max = nowLocal();
+  preview();
+}
+
+// ---- Matches ----
+async function matches(){
+  $('#rerun').hidden = true;
+  if (!user) { $('#lostlist').innerHTML = ''; $('#cands').innerHTML = needLogin('see matches for your lost reports'); return; }
+  try {
+    const mine = (await api('/lost/mine')).filter(l => ['open', 'matched'].includes(l.status));
+    if (!mine.some(l => l._id === sel)) sel = mine[0]?._id || null;
+    $('#lostlist').innerHTML = mine.length ? mine.map(l => `<button data-sel="${l._id}" aria-pressed="${l._id === sel}"><b>${esc(l.title)}</b><span class="small">${esc(l.locationName)} · ${esc(when(l.lostDate))} · ${l.matchCount} match${l.matchCount === 1 ? '' : 'es'}</span></button>`).join('')
+      : '<div class="empty">No open lost reports for this account.<br><button class="go" data-goto="report">Report something lost</button></div>';
+    if (!sel) { $('#cands').innerHTML = ''; return; }
+    $('#rerun').hidden = false;
+    const {matches: r} = await api(`/matches/lost/${sel}`);
+    $('#cands').innerHTML = r.length ? r.map((m, i) => {
+      const f = m.foundItem, p = m.breakdown || {}, s = Math.round(m.matchScore * 100), mine = m.myClaims?.[0];
+      const act = mine ? `<span class="pill">Claim ${esc(mine.status)}</span>`
+        : ['unclaimed', 'claim_pending'].includes(f.status) ? `<button class="go" data-claim="${f._id}" data-title="${esc(f.title)}" data-kept="${esc(kept(f.storedAt))}">This is mine</button>`
+        : `<span class="pill">${esc(label(f.status))}</span>`;
+      return `<div class="cand anim ${i ? '' : 'top'}" style="--i:${i}">
+      <div class="score" style="--s:${s}"><b data-count="${s}">0</b></div>
+      <div><h3>${esc(f.title)}</h3><p class="small" style="margin:2px 0 0">${esc(f.description)}</p>
+        <p class="small" style="margin:2px 0 0">${esc(f.locationName)} · ${Math.round(m.distanceMeters)} m away · ${Number(m.dateGapDays).toFixed(1)} days apart · ${esc(kept(f.storedAt))}</p>
+        <div class="parts">${[['Text', p.text], ['Category', p.category], ['Distance', p.distance], ['Date', p.date]].map(([n, v]) => `<div class="part"><span>${n} ${Math.round((v || 0) * 100)}%</span><div class="track"><i style="width:${(v || 0) * 100}%;--i:${i}"></i></div></div>`).join('')}</div></div>
+      <div class="act">${act}</div></div>`;
+    }).join('') : '<div class="empty">No candidates yet. New found items are matched as soon as they are reported.</div>';
+    countUp();
+  } catch (e) { $('#cands').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+// ---- Admin desk ----
+async function admin(){
+  if (!isStaff()) { $('#admBody').hidden = true; $('#admSub').innerHTML = needLogin('use the desk', 'staff or admin'); return; }
+  $('#admBody').hidden = false;
+  try {
+    const [d, pending, stale] = await Promise.all([api('/admin/dashboard'), api('/claims?status=pending&limit=10'), api('/admin/stale')]);
+    const r = d.recovery || {total: 0, resolved: 0, recoveryRate: 0};
+    $('#admSub').textContent = `Live from MongoDB: ${r.total.toLocaleString()} lost reports. Only admins can approve claims.`;
+    $('#kpis').innerHTML = [[`${Math.round(r.recoveryRate * 100)}%`, 'recovery rate'], [String(d.avgDaysToRecovery), 'avg days to recover'], [String(r.total), 'lost reports'], [String(d.inStorage), 'items in storage']]
+      .map(([b, s], i) => `<div class="kpi anim" style="--i:${i}"><b data-count="${b}">${b}</b><span>${s}</span></div>`).join('');
+    const bars = (rows, el, fmt) => { const e = rows.slice(0, 5), top = Math.max(1, ...e.map(x => x.lost));
+      $(el).innerHTML = e.map((x, i) => `<div class="row anim" style="--i:${i}"><span>${esc(fmt(x._id))}</span><div class="track"><i style="width:${x.lost / top * 100}%;--i:${i}"></i></div><b>${x.lost}</b></div>`).join(''); };
+    bars(d.topCategories, '#cats2', label);
+    bars(d.hotspots, '#hots', k => k.replace(/^IoBM /, ''));
+    const ms = d.monthlyTrend.slice(-12), mx = Math.max(1, ...ms.map(m => m.lost));
+    $('#months').innerHTML = ms.map((m, i) => `<div><div style="display:flex;gap:2px;align-items:end;height:100%;width:100%"><i style="height:${m.lost / mx * 100}%;--i:${i}" title="${m.lost} lost"></i><i class="r" style="height:${m.resolved / mx * 100}%;--i:${i}" title="${m.resolved} recovered"></i></div>${new Date(m._id + '-01T00:00:00').toLocaleString('en-GB', {month: 'short'})}</div>`).join('');
+
+    const rows = [...decided, ...pending];
+    $('#claims tbody').innerHTML = rows.length ? rows.map(c => `<tr>
+      <td data-l="Item">${esc(c.foundItem?.title)}<br><span class="small">${esc(c.foundItem?.locationName)}</span></td>
+      <td data-l="Claimant">${esc(c.claimant?.name || 'Unknown')}<br><span class="small">${esc(day(c.createdAt))}</span></td>
+      <td data-l="Answer vs hint">“${esc(c.verificationAnswer)}”<br><span class="small">Hint: ${esc(c.foundItem?.verificationHint || 'none recorded')}${c.match ? ` · match ${Math.round(c.match.matchScore * 100)}%` : ''}</span></td>
+      <td data-l="Status" class="${c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'bad' : ''}">${esc(label(c.status))}</td>
+      <td>${c.status === 'pending' && isAdmin() ? `<div class="acts"><button class="go" data-ok="${c._id}">Approve</button><button data-no="${c._id}">Reject</button></div>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="5">No claims waiting.</td></tr>';
+    if (!$('#log').dataset.used) $('#log').innerHTML = isAdmin()
+      ? '<p class="small">Approving runs one transaction: found item → returned, lost report → resolved, claim → approved, other pending claims → rejected.</p>'
+      : '<p class="small">Desk staff can review claims; only an admin can approve or reject them.</p>';
+
+    $('#stale').innerHTML = stale.count ? `<p class="small" style="margin:0 0 6px">${stale.count.toLocaleString()} item${stale.count === 1 ? '' : 's'} unclaimed for ${stale.days}+ days. Oldest first:</p>` +
+      stale.items.map(f => `<p style="margin:4px 0">${esc(f.title)} · ${esc(f.locationName)} · <span class="small">found ${esc(day(f.foundDate))}</span> <button data-dispose="${f._id}" style="margin-left:6px;min-height:40px">Flag for disposal</button></p>`).join('') +
+      (isAdmin() ? `<p><button class="go" data-cleanup>Flag all ${stale.count.toLocaleString()}</button></p>` : '')
+      : '<p class="small">Nothing overdue.</p>';
+    countUp();
+  } catch (e) { $('#admSub').textContent = e.message; }
+}
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(){
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const raw = el.dataset.count, n = parseFloat(raw), suf = raw.replace(/^[\d.]+/, ''), dec = (raw.split('.')[1] || '').replace(/\D/g, '').length;
+    delete el.dataset.count;
+    if (calm || isNaN(n)) { el.textContent = raw; return; }
+    const t0 = performance.now(), step = t => { const k = Math.min(1, (t - t0) / 900), e = 1 - (1 - k) ** 3;
+      el.textContent = (n * e).toFixed(dec) + suf; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+
+const views = ['browse', 'report', 'matches', 'admin'];
+function route(){
+  const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'browse';
+  views.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
+  document.querySelectorAll('#nav a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  ({browse, report, matches, admin})[v]();
+}
+
+// ---- Events ----
+$('#fCat').addEventListener('change', attrFields);
+$('#rform').addEventListener('input', preview);
+$('#tLost').addEventListener('click', () => setType('lost'));
+$('#tFound').addEventListener('click', () => setType('found'));
+$('#rform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('#rSubmit'); btn.disabled = true;
+  const d = draft();
+  const body = {category: d.category, title: d.title, description: d.description, attributes: d.attributes, locationId: $('#fLoc').value};
+  if (type === 'lost') body.lostDate = d.lostDate;
+  else Object.assign(body, {foundDate: d.foundDate, verificationHint: $('#fHint').value.trim(), storedAt: $('#fStored').value.trim()});
+  try {
+    const res = await api(type === 'lost' ? '/lost' : '/found', {method: 'POST', body});
+    e.target.reset(); $('#fDate').value = nowLocal(); attrFields();
+    if (type === 'lost') { sel = res._id; toast(`Lost report saved: ${res.matches} possible match${res.matches === 1 ? '' : 'es'}.`); location.hash = 'matches'; }
+    else { toast(`Found item saved and matched against ${res.matchedLostReports} open lost report${res.matchedLostReports === 1 ? '' : 's'}.`); location.hash = 'browse'; }
+  } catch (err) { toast(err.message); }
+  btn.disabled = false;
+});
+let qTimer;
+$('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(browse, 250); });
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-goto]'); if (!t) return;
+  if (t.dataset.goto) location.hash = t.dataset.goto;
+  if ('login' in t.dataset) openAuth();
+  if ('logout' in t.dataset) { signOut(); toast('Logged out.'); }
+  if (t.dataset.demo) { $('#aEmail').value = t.dataset.demo; $('#aPass').value = 'password123'; }
+  if (t.dataset.cat) { cat = t.dataset.cat; browse(); }
+  if (t.dataset.sel) { sel = t.dataset.sel; matches(); }
+  if (t.dataset.claim) { $('#cItem').textContent = `${t.dataset.title}, ${t.dataset.kept}`; $('#dlg').dataset.f = t.dataset.claim; $('#cAns').value = ''; $('#cErr').hidden = true; $('#dlg').showModal(); }
+  if (t.dataset.ok || t.dataset.no) {
+    const id = t.dataset.ok || t.dataset.no, ok = Boolean(t.dataset.ok);
+    t.closest('.acts').querySelectorAll('button').forEach(b => b.disabled = true);
+    const row = (await api('/claims?status=pending&limit=200').catch(() => [])).find(c => c._id === id);
+    $('#log').dataset.used = '1';
+    try {
+      const r = await api(`/claims/${id}/${ok ? 'approve' : 'reject'}`, {method: 'POST'});
+      if (ok) {
+        $('#log').innerHTML = `<p><b class="ok">Transaction committed</b></p><p>foundItems ${esc(r.foundItemId)}: status → returned</p>` +
+          (r.lostResolved ? `<p>lostReports ${esc(r.lostReportId)}: status → resolved</p>` : '') +
+          `<p>claims ${esc(r.claimId)}: status → approved</p>` + (r.otherClaimsRejected ? `<p>${r.otherClaimsRejected} other pending claim${r.otherClaimsRejected === 1 ? '' : 's'} on this item → rejected</p>` : '');
+        toast('Claim approved. Item marked returned.');
+      } else { $('#log').innerHTML = `<p><b>Claim rejected.</b></p><p class="small">If no other claims are pending, the item goes back to unclaimed.</p>`; toast('Claim rejected.'); }
+      if (row) decided.unshift({...row, status: ok ? 'approved' : 'rejected'});
+    } catch (err) { $('#log').innerHTML = `<p><b class="bad">Transaction aborted</b></p><p>${esc(err.message)}. No documents changed.</p>`; toast('Transaction aborted.'); }
+    admin();
+  }
+  if (t.dataset.dispose) {
+    try { await api(`/found/${t.dataset.dispose}/status`, {method: 'PATCH', body: {status: 'for_disposal', note: 'flagged from the admin desk'}}); toast('Flagged for donation or disposal.'); admin(); }
+    catch (err) { toast(err.message); }
+  }
+  if ('cleanup' in t.dataset) {
+    try { const r = await api('/admin/cleanup', {method: 'POST', body: {days: 60}}); toast(`${r.flagged.toLocaleString()} items flagged for disposal.`); admin(); }
+    catch (err) { toast(err.message); }
+  }
+});
+$('#rerun').addEventListener('click', async () => {
+  try { const r = await api(`/matches/lost/${sel}/run`, {method: 'POST'}); toast(`${r.matches} candidate${r.matches === 1 ? '' : 's'} found.`); matches(); }
+  catch (err) { toast(err.message); }
+});
+$('#cCancel').addEventListener('click', () => $('#dlg').close());
+$('#cform').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    await api('/claims', {method: 'POST', body: {foundItemId: $('#dlg').dataset.f, lostReportId: sel, verificationAnswer: $('#cAns').value.trim()}});
+    $('#dlg').close(); toast('Claim sent to the desk for verification.'); matches();
+  } catch (err) { $('#cErr').textContent = err.message; $('#cErr').hidden = false; }
+});
+$('#aSwitch').addEventListener('click', () => authMode(!registering));
+$('#aCancel').addEventListener('click', () => $('#auth').close());
+$('#aform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {email: $('#aEmail').value.trim(), password: $('#aPass').value};
+  if (registering) body.name = $('#aName').value.trim();
+  try { const data = await api(`/auth/${registering ? 'register' : 'login'}`, {method: 'POST', body}); $('#auth').close(); signIn(data); toast(`Welcome, ${data.user.name}.`); }
+  catch (err) { $('#aErr').textContent = err.message; $('#aErr').hidden = false; }
+});
+addEventListener('hashchange', route);
+
+// ---- Start ----
+(async () => {
+  renderWho();
+  try {
+    CATS = await api('/categories');
+    locs = await api('/locations');
+  } catch {}
+  $('#fCat').innerHTML = CATS.map(c => `<option value="${c}">${label(c)}</option>`).join('');
+  const groups = {};
+  locs.forEach(l => (groups[l.type] ||= []).push(l));
+  const order = ['campus', ...Object.keys(groups).filter(k => k !== 'campus')];
+  $('#fLoc').innerHTML = order.filter(k => groups[k]).map(k => `<optgroup label="${esc(label(k))}">${groups[k].map(l => `<option value="${l._id}">${esc(l.name)}</option>`).join('')}</optgroup>`).join('');
+  $('#fDate').value = nowLocal();
+  attrFields(); setType('lost');
+  route();
+})();
+}
+</script>
+</body>
+</html>

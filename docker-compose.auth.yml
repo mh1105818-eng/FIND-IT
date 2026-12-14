@@ -1,0 +1,17 @@
+# Optional override that turns on authentication (Phase 5 security demo).
+# Run `npm run setup` first WITHOUT this file so roles.js can create the users,
+# then restart with:  docker compose -f docker-compose.yml -f docker-compose.auth.yml up -d
+# and set MONGODB_URI in .env to the appUser connection string (see .env.example).
+# A replica set with auth needs a keyfile; this one is generated inside the container.
+services:
+  mongo:
+    entrypoint:
+      - bash
+      - -c
+      - |
+        openssl rand -base64 756 > /tmp/keyfile
+        chmod 400 /tmp/keyfile
+        chown 999:999 /tmp/keyfile
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --port 27017 --keyFile /tmp/keyfile --auth
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27017", "--quiet", "--eval", "db.adminCommand('ping').ok"]

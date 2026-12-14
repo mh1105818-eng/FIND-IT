@@ -1,0 +1,33 @@
+{
+  "name": "findit",
+  "version": "1.0.0",
+  "description": "FindIt: a MongoDB lost-and-found system that matches lost reports to found items (ADBMS lab project)",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "setup": "node scripts/setup.js",
+    "match": "node scripts/runMatching.js",
+    "accuracy": "node scripts/accuracy.js",
+    "explain": "node scripts/explainBench.js",
+    "cleanup": "node scripts/cleanup.js",
+    "report": "node scripts/report.js",
+    "start": "node api/server.js",
+    "dev": "node --watch api/server.js",
+    "q": "node scripts/q.js",
+    "backup": "node scripts/backup.js",
+    "demo:claims": "node scripts/claimDemo.js"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^9.0.0",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.10.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
