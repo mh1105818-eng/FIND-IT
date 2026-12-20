@@ -4,3 +4,6 @@ backups/
 *.gz
 docs/*.png
 .vercel
+
+.vercel
+.env*
