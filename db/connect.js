@@ -10,7 +10,12 @@ async function getClient() {
   if (!client) {
     // ignoreUndefined: optional fields left undefined are omitted instead of stored as null
     client = new MongoClient(uri, { ignoreUndefined: true });
-    await client.connect();
+    try {
+      await client.connect();
+    } catch (e) {
+      client = undefined; // don't cache a failed client; the next call retries
+      throw e;
+    }
   }
   return client;
 }

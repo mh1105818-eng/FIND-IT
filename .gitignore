@@ -7,3 +7,4 @@ docs/*.png
 
 .vercel
 .env*
+docs/vercel-deployment-guide.pdf
